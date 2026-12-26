@@ -1,0 +1,4 @@
+product,quantity,price,reorder_level,status
+Milk,10,30,15,Low Stock
+Bread,20,40,10,Sufficient
+Eggs,30,8,20,Sufficient
