@@ -1,0 +1,4 @@
+product,quantity,price,reorder_level
+Milk,10,30,15
+Bread,20,40,10
+Eggs,30,8,20
