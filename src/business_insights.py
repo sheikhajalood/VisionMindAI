@@ -4,30 +4,34 @@ import pandas as pd
 # Locate the main project folder
 PROJECT_DIR = Path(__file__).resolve().parent.parent
 
-# Locate generated sales reports
+# Locate generated reports
 OUTPUT_DIR = PROJECT_DIR / "outputs"
 
 SUMMARY_FILE = OUTPUT_DIR / "product_summary.csv"
 DAILY_FILE = OUTPUT_DIR / "daily_revenue.csv"
+INVENTORY_FILE = OUTPUT_DIR / "inventory_report.csv"
 RECOMMENDATION_FILE = OUTPUT_DIR / "recommendations.csv"
 
 
 def generate_insights():
 
-    # Check whether required files exist
+    # Check whether required sales reports exist
     if not SUMMARY_FILE.exists() or not DAILY_FILE.exists():
         raise FileNotFoundError(
             "Sales reports not found. "
             "Run sales_analytics.py first."
         )
 
-    # Read generated reports
+    # Read generated sales reports
     df = pd.read_csv(SUMMARY_FILE)
     daily_df = pd.read_csv(DAILY_FILE)
 
     recommendations = []
 
-    # Find highest revenue product
+    # ----------------------------------
+    # 1. Highest revenue product
+    # ----------------------------------
+
     top = df.loc[df["revenue"].idxmax()]
 
     recommendations.append({
@@ -43,7 +47,10 @@ def generate_insights():
         "priority": "HIGH"
     })
 
-    # Find lowest revenue product
+    # ----------------------------------
+    # 2. Lowest revenue product
+    # ----------------------------------
+
     low = df.loc[df["revenue"].idxmin()]
 
     recommendations.append({
@@ -59,7 +66,10 @@ def generate_insights():
         "priority": "MEDIUM"
     })
 
-    # Find most sold product
+    # ----------------------------------
+    # 3. Most sold product
+    # ----------------------------------
+
     popular = df.loc[df["units_sold"].idxmax()]
 
     recommendations.append({
@@ -75,7 +85,10 @@ def generate_insights():
         "priority": "HIGH"
     })
 
-    # Find least sold product
+    # ----------------------------------
+    # 4. Least sold product
+    # ----------------------------------
+
     least = df.loc[df["units_sold"].idxmin()]
 
     recommendations.append({
@@ -91,7 +104,10 @@ def generate_insights():
         "priority": "MEDIUM"
     })
 
-    # Compare first and last recorded daily revenue
+    # ----------------------------------
+    # 5. Daily revenue comparison
+    # ----------------------------------
+
     daily_df["date"] = pd.to_datetime(daily_df["date"])
     daily_df = daily_df.sort_values("date")
 
@@ -136,10 +152,84 @@ def generate_insights():
                 "priority": "MEDIUM"
             })
 
-    # Convert recommendations into DataFrame
+    # ----------------------------------
+    # 6. Inventory intelligence
+    # ----------------------------------
+
+    if INVENTORY_FILE.exists():
+
+        inventory_df = pd.read_csv(INVENTORY_FILE)
+
+        low_stock = inventory_df[
+            inventory_df["status"] == "Low Stock"
+        ]
+
+        for _, item in low_stock.iterrows():
+
+            product = str(item["product"]).strip()
+
+            recommendations.append({
+                "issue": "Low inventory stock",
+                "evidence": (
+                    f"{product} has only "
+                    f"{item['quantity']} units remaining. "
+                    f"Reorder level is "
+                    f"{item['reorder_level']}."
+                ),
+                "action": (
+                    f"Prioritize restocking {product}."
+                ),
+                "priority": "HIGH"
+            })
+
+            # ----------------------------------
+            # 7. Sales + Inventory integration
+            # ----------------------------------
+
+            sales_match = df[
+                df["product"].astype(str).str.strip().str.lower()
+                == product.lower()
+            ]
+
+            if not sales_match.empty:
+
+                revenue = sales_match.iloc[0]["revenue"]
+
+                units_sold = sales_match.iloc[0]["units_sold"]
+
+                recommendations.append({
+                    "issue": "Sales and inventory alert",
+                    "evidence": (
+                        f"{product} generated "
+                        f"Rs. {revenue:,.2f} in revenue "
+                        f"and sold {int(units_sold)} units, "
+                        f"but current stock is only "
+                        f"{item['quantity']} units."
+                    ),
+                    "action": (
+                        f"Prioritize restocking {product} "
+                        "to reduce the risk of lost sales."
+                    ),
+                    "priority": "HIGH"
+                })
+
+    else:
+
+        print(
+            "\nInventory report not found. "
+            "Run inventory_management.py first."
+        )
+
+    # ----------------------------------
+    # 8. Convert recommendations to DataFrame
+    # ----------------------------------
+
     insights_df = pd.DataFrame(recommendations)
 
-    # Save recommendations
+    # ----------------------------------
+    # 9. Save recommendations
+    # ----------------------------------
+
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
     insights_df.to_csv(
@@ -147,7 +237,10 @@ def generate_insights():
         index=False
     )
 
-    # Display recommendations
+    # ----------------------------------
+    # 10. Display recommendations
+    # ----------------------------------
+
     print("\n===== VISIONMIND AI DECISION ENGINE =====")
 
     for i, row in insights_df.iterrows():
@@ -161,8 +254,8 @@ def generate_insights():
     print(f"File: {RECOMMENDATION_FILE}")
 
     print(
-        "\nNote: Recommendations are currently "
-        "based on sales data only."
+        "\nNote: Recommendations are based on "
+        "sales and available inventory data."
     )
 
     return insights_df

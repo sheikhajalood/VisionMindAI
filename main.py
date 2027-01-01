@@ -10,6 +10,7 @@ PYTHON = sys.executable
 # Modules to run, in order
 modules = [
     "src/sales_analytics.py",
+    "src/inventory_management.py",
     "src/business_insights.py",
 ]
 
