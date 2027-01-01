@@ -2,7 +2,7 @@ from pathlib import Path
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parent.parent
-df = pd.read_csv(ROOT / "data" / "inventory.csv")
+df = pd.read_csv(ROOT / "data" / "raw"/ "inventory.csv")
 
 df["status"] = "Sufficient"
 df.loc[df["quantity"] < df["reorder_level"], "status"] = "Low Stock"
